@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workshop Timer — A simple, full-screen countdown timer</title>
+  <meta name="description" content="A clean, distraction-free countdown timer for workshops, meetings, and presentations. No ads, no sign-up, no noise. Just a timer.">
+  <meta property="og:title" content="Workshop Timer — A simple, full-screen countdown timer">
+  <meta property="og:description" content="A clean, distraction-free countdown timer for workshops, meetings, and presentations. No ads, no sign-up, no noise.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#9201;</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0b;
+      --surface: #141416;
+      --surface-2: #1c1c20;
+      --border: #2a2a2e;
+      --text: #e8e8ed;
+      --text-muted: #8e8e93;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-dim: rgba(59, 130, 246, 0.12);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* -- Nav -- */
+    nav {
+      position: fixed;
+      top: 0;
+      width: 100%;
+      z-index: 100;
+      background: rgba(10, 10, 11, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nav-brand {
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--text);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-brand .dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .nav-links { display: flex; gap: 28px; align-items: center; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* -- Hero -- */
+    .hero {
+      padding: 160px 24px 100px;
+      text-align: center;
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      background: var(--accent-dim);
+      color: var(--accent);
+      border-radius: 100px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 5.5vw, 3.6rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+    }
+    .hero h1 .highlight {
+      background: linear-gradient(135deg, var(--accent), #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      font-size: 1.2rem;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin: 0 auto 40px;
+      line-height: 1.7;
+    }
+    .hero-buttons {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.25);
+    }
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover {
+      background: var(--border);
+      transform: translateY(-1px);
+    }
+    .btn svg { width: 18px; height: 18px; }
+
+    /* -- Demo -- */
+    .demo-section {
+      padding: 40px 24px 80px;
+      display: flex;
+      justify-content: center;
+    }
+    .timer-demo {
+      position: relative;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: #000;
+      overflow: hidden;
+      max-width: 700px;
+      width: 100%;
+      aspect-ratio: 16/10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .timer-demo-display {
+      font-family: 'JetBrains Mono', -apple-system, BlinkMacSystemFont, monospace;
+      font-size: clamp(4rem, 12vw, 8rem);
+      font-weight: 500;
+      color: #fff;
+      letter-spacing: 0.05em;
+    }
+    .timer-demo-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      gap: 6px;
+    }
+    .demo-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.5);
+      padding: 4px 12px;
+      font-size: 0.7rem;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+    .demo-btn.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.7);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+    .demo-settings-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: rgba(255, 255, 255, 0.5);
+      padding: 4px 10px;
+      font-size: 0.7rem;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+
+    /* -- Pain section -- */
+    .pain {
+      padding: 80px 24px;
+      max-width: 700px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .pain h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+    .pain p {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      line-height: 1.8;
+      margin-bottom: 16px;
+    }
+
+    /* -- Features -- */
+    .features {
+      padding: 80px 24px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .features h2 {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 48px;
+      letter-spacing: -0.02em;
+    }
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--accent-dim);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      font-size: 1.2rem;
+    }
+    .feature-card h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .feature-card p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+    }
+
+    /* -- Cross-promo -- */
+    .cross-promo {
+      padding: 60px 24px;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    .promo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .promo-icon {
+      width: 56px;
+      height: 56px;
+      background: rgba(255, 159, 10, 0.12);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+    .promo-text h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .promo-text p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+    .promo-link {
+      color: #ff9f0a;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .promo-link:hover { color: #ffb340; }
+
+    /* -- CTA -- */
+    .cta {
+      padding: 80px 24px;
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .cta h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+    .cta p {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 32px;
+    }
+
+    .coffee-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: #FFDD00;
+      color: #000;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .coffee-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(255, 221, 0, 0.3);
+    }
+
+    /* -- Footer -- */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .footer-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .footer-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--text); }
+    .footer-copy {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      opacity: 0.6;
+    }
+
+    /* -- Responsive -- */
+    @media (max-width: 600px) {
+      .hero { padding: 130px 20px 60px; }
+      .hero-buttons { flex-direction: column; align-items: center; }
+      .btn { width: 100%; max-width: 300px; justify-content: center; }
+      .nav-links { gap: 16px; }
+      .features-grid { grid-template-columns: 1fr; }
+      .timer-demo { aspect-ratio: 4/3; }
+      .promo-card { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="nav-brand"><span class="dot"></span>Workshop Timer</a>
+    <div class="nav-links">
+      <a href="#features">Features</a>
+      <a href="https://github.com/petecohen/workshop-timer" target="_blank">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="badge">Free &amp; open source</div>
+  <h1>A timer that <span class="highlight">gets out of the way</span></h1>
+  <p>A clean, full-screen countdown timer for workshops, meetings, and presentations. No ads, no sign-up, no obnoxious sounds. Open it and go.</p>
+  <div class="hero-buttons">
+    <a href="https://workshop-timer.netlify.app" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Open Workshop Timer
+    </a>
+    <a href="https://github.com/petecohen/workshop-timer" class="btn btn-secondary" target="_blank">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      View source
+    </a>
+  </div>
+</section>
+
+<section class="demo-section">
+  <div class="timer-demo">
+    <span class="timer-demo-display" id="demo-timer">04:32</span>
+    <div class="timer-demo-controls">
+      <span class="demo-btn active">Start</span>
+      <span class="demo-btn">Reset</span>
+      <span class="demo-btn">30s</span>
+      <span class="demo-btn">1m</span>
+      <span class="demo-btn">2m</span>
+      <span class="demo-btn">3m</span>
+      <span class="demo-btn">5m</span>
+    </div>
+    <span class="demo-settings-btn">Settings</span>
+  </div>
+</section>
+
+<section class="pain">
+  <h2>You know the problem</h2>
+  <p>You need a timer on screen. You Google "online timer" and get bombarded with ads, pop-ups, and auto-playing sounds. The timer itself is buried under cookie banners and newsletter prompts.</p>
+  <p>Or you use your phone, but then you're squinting at a tiny screen and holding it up awkwardly for everyone to see.</p>
+  <p>Sometimes you just need a clean, simple timer with some presets that doesn't get in the way of your facilitation. <strong style="color: var(--text);">So we built one.</strong></p>
+</section>
+
+<section class="features" id="features">
+  <h2>Just enough features</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🖥️</div>
+      <h3>Full-screen display</h3>
+      <p>Large, readable numbers that fill the screen. Visible from across the room, even at the back of a large workshop space.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⚡</div>
+      <h3>Quick presets</h3>
+      <p>One-tap presets from 30 seconds to 15 minutes. Set a custom duration when you need something specific. No fiddly scrolling.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎨</div>
+      <h3>Customise colours</h3>
+      <p>Change the background and text colour to match your brand, your slides, or just your mood. Settings are saved automatically.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">⌨️</div>
+      <h3>Keyboard shortcuts</h3>
+      <p>Space to start/pause, R to reset, S for settings. Control the timer without touching the mouse while you're presenting.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📱</div>
+      <h3>Works everywhere</h3>
+      <p>Runs in any browser on any device &mdash; laptop, tablet, phone. No install, no account, no app store. Just open the link.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🚫</div>
+      <h3>No distractions</h3>
+      <p>No ads. No sign-up. No tracking. No obnoxious alarm sounds. Just a clean timer that flashes subtly when time is up.</p>
+    </div>
+  </div>
+</section>
+
+<section class="cross-promo">
+  <div class="promo-card">
+    <div class="promo-icon">🔝</div>
+    <div class="promo-text">
+      <h3>Need a timer that floats above your slides?</h3>
+      <p>FloatTimer is a native Mac app that stays on top of full-screen presentations &mdash; Keynote, PowerPoint, Zoom shares, everything. Same simplicity, built for your desktop.</p>
+      <a href="https://floattimer.netlify.app" class="promo-link" target="_blank">Try FloatTimer for Mac &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <h2>Keep things on time</h2>
+  <p>Workshop Timer is free, open-source, and works in any browser. Built by a facilitator who was tired of terrible online timers.</p>
+  <div class="hero-buttons" style="margin-bottom: 24px;">
+    <a href="https://workshop-timer.netlify.app" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Open Workshop Timer
+    </a>
+  </div>
+  <a href="https://buymeacoffee.com/petecohen" class="coffee-btn" target="_blank">
+    ☕ Buy me a coffee
+  </a>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="https://github.com/petecohen/workshop-timer" target="_blank">GitHub</a>
+      <a href="https://workshop-timer.netlify.app" target="_blank">Open Timer</a>
+      <a href="https://floattimer.netlify.app" target="_blank">FloatTimer for Mac</a>
+      <a href="https://buymeacoffee.com/petecohen" target="_blank">Buy me a coffee</a>
+      <a href="https://www.petecohen.me" target="_blank">petecohen.me</a>
+    </div>
+    <p class="footer-copy">Made by <a href="https://www.petecohen.me" style="color: var(--text-muted);" target="_blank">Pete Cohen</a></p>
+  </div>
+</footer>
+
+<script>
+  const el = document.getElementById('demo-timer');
+  let secs = 272;
+  setInterval(() => {
+    secs = secs > 0 ? secs - 1 : 300;
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }, 1000);
+</script>
+
+</body>
+</html>
